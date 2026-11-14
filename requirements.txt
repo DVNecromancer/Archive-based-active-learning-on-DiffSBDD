@@ -1,0 +1,19 @@
+# Python packages required by the active-learning pipeline, on top of a working
+# DiffSBDD environment. Pin versions to match your own environment before
+# publishing - the values below are the minimum known-working set.
+#
+# Install DiffSBDD first (https://github.com/arneschneuing/DiffSBDD) and run
+# these scripts inside that conda environment.
+
+numpy
+scipy
+pandas
+pyyaml
+biopython
+rdkit                 # also provides Contrib/SA_Score/sascorer.py
+chembl-gen-check      # ChEMBL ring-system precedent and LACAN checks
+
+# Supplied by the DiffSBDD environment (listed for completeness):
+# torch
+# pytorch-lightning
+# openbabel

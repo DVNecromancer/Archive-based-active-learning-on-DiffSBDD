@@ -1,0 +1,51 @@
+# Byte-compiled / cache
+__pycache__/
+*.py[cod]
+*.so
+
+# Environments
+.venv/
+venv/
+env/
+.conda/
+
+# Active-learning run outputs
+# Round directories, archives and logs are large and are published via Zenodo,
+# not git.
+run_*/
+round_*/
+archive/
+logs/
+*.log
+
+# Model checkpoints and training tensors
+*.ckpt
+*.pt
+*.npz
+*.npy
+lightning_logs/
+wandb/
+
+# Molecular structure and docking artefacts
+*.sdf
+*.sdfgz
+*.sdf.gz
+*.mae
+*.maegz
+*.mol2
+*.zip
+!examples/**/*.sdf
+!examples/**/*.zip
+
+# Schrodinger job files
+*.in
+*.inp
+*.out
+*.sh.log
+*.okay
+*_pv.*
+
+# Pipeline summary files
+master_evaluation.csv
+*.tmp
+.DS_Store

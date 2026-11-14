@@ -1,0 +1,201 @@
+# Archive-Based Active Learning for Constrained Molecular Generation with DiffSBDD
+
+Pocket-conditioned diffusion models generate structurally diverse molecules, but
+their outputs do not reliably satisfy the physicochemical and interaction
+requirements of a real design campaign. This repository contains the
+active-learning workflow that adapts a pretrained [DiffSBDD][diffsbdd] model
+under **hard selection gates**, and the **archive-based** strategy that makes
+that adaptation work when very few molecules pass.
+
+**Classical active learning** fine-tunes on the molecules that passed in the
+current round only. **Archive-based active learning** keeps every successful
+molecule in a cumulative, deduplicated archive and fine-tunes on the whole
+archive, so earlier successes keep contributing after the round that produced
+them.
+
+Over 20 rounds against the dopamine D2 receptor (DRD2, PDB `6CM4`) with 13 hard
+gates:
+
+| Model | Pre-docking passes | Pose-level passes |
+| --- | --- | --- |
+| Archive-based active learning | 9,110 | **832** |
+| Classical active learning | 6,443 | 291 |
+| Unchanged pretrained DiffSBDD | 4,602 | 74 |
+
+Structural diversity was retained throughout: no identical molecules recurred
+across rounds and mean pairwise ECFP4 similarity stayed around 0.1–0.2 both
+within and between rounds, despite repeated reuse of archived molecules.
+
+## Status
+
+> This repository is under construction ahead of publication. The code here
+> reproduces the campaign described in the manuscript; the tag `v1.0-paper`
+> will mark the exact state used for the published results, while `main`
+> continues to develop the workflow into a general-purpose tool.
+
+## Pipeline
+
+One active-learning round runs nine stages, each writing into its own
+subdirectory of `round_XXX/`:
+
+| Stage | Directory | Script | What it does |
+| --- | --- | --- | --- |
+| 1 | `01_sampling` | `sampling.py`, `parallel_sampling.py` | Sample a DiffSBDD checkpoint in the target pocket until N unique valid molecules are collected (deduplicated by canonical isomeric SMILES) |
+| 2 | `02_ligprep` | `ligprep.py` | Generate ionization, tautomer and stereoisomer variants; each variant is a separate candidate from here on |
+| 3 | `02b_pre_docking_filter` | `variant_properties.py`, `pre_docking_filter.py` | Calculate every pose-independent property for every variant, then apply the active pre-docking hard gates |
+| 4 | `03_docking` | `docking.py` | Dock the surviving variants, and apply the mandatory receptor-interaction check to each pose |
+| 5 | `04_controlled_interaction` | `controlled_interaction.py`, `controlled_interaction_worker.py` | Test required-passing poses for an exact `RESIDUE|INTERACTION` requirement |
+| 6 | `05_shape` | `shape_similarity.py` | Optional RDKit O3A shape/overlay scoring against a reference ligand |
+| 7 | `06_selection` | `AL_scoring.py` | Choose one representative pose per molecule and apply the docking-score gate |
+| 8 | `06b_archive` | `archive_update.py` | Merge the round's passing molecules into the cumulative archive (archive-based arm only) |
+| 9 | `07_training_data`, `08_finetune` | `process_training_data.py`, `fine_tuning.py` | Convert selected poses to DiffSBDD training tensors and fine-tune the checkpoint |
+
+`test_npz.py` is a standalone check that the ligand coordinates written into
+the training tensors match the selected pose SDFs they came from.
+
+`active_learning_loop.py` orchestrates the rounds and carries the
+checkpoint/config state forward. `AL_scoring.py` orchestrates the stages within
+a round. Both support resume at their own level, so an interrupted run restarts
+from the stage it stopped at rather than from the beginning.
+
+The unchanged-baseline arm uses `baseline_loop.py` in place of
+`active_learning_loop.py`. It runs stages 1–7 only: there is no archive and no
+fine-tuning, so the checkpoint never changes and every round is an independent
+draw from the same frozen weights. It calls the same `AL_scoring.py` with the
+same gates, takes one `--checkpoint` rather than a checkpoint/config pair, and
+rejects `--gate_order` so no round can filter harder than another.
+`collect_passing.py` then pools every round's passing molecules into a single
+table for the round-to-round statistics.
+
+Properties are always **calculated** for every variant; the gate flags only
+control **rejection**. This means every run produces a complete property record
+for all variants, whether or not they passed.
+
+## Selection gates
+
+Gates are hard: a molecule must satisfy all of them. The values below are the
+DRD2 campaign from the paper and live in
+[`configs/gates_drd2_6cm4.env`](configs/gates_drd2_6cm4.env).
+
+**Pre-docking (pose-independent).** Hydrogen-bond donors 0–2; heavy atoms
+24–34; formal charge 0 to +1; cationic centres 0–1; rotatable bonds 0–6;
+maximum consecutive rotatable bonds 0–5; stereocentres 0–3; BOILED-Egg yolk
+(predicted blood–brain-barrier permeation) required; no PAINS A/B/C or NIH
+structural alerts; ChEMBL ring-system precedent required for ring-containing
+molecules.
+
+**Pose-level.** An H-bond-supported salt bridge to ASP114(3.32) — a cationic
+ligand atom within 4.0 Å of OD1 or OD2 *and* an explicit hydrogen bond from the
+same cationic group (H···A ≤ 2.5 Å, D···A ≤ 3.5 Å, D–H···A ≥ 120°); an
+edge-to-face π–π interaction with TRP386(6.48); and a representative-pose Glide
+score ≤ −8.687 (the mean score of risperidone cross-docked into 6LUQ and 7DFP,
+minus one standard deviation).
+
+## Requirements
+
+**Open-source.** A working [DiffSBDD][diffsbdd] installation (PyTorch,
+PyTorch Lightning, Open Babel) plus the packages in
+[`requirements.txt`](requirements.txt): RDKit — including
+`Contrib/SA_Score/sascorer.py` — NumPy, SciPy, pandas, PyYAML, Biopython and
+[`chembl-gen-check`](https://pypi.org/project/chembl-gen-check/) for the ChEMBL
+ring-system and LACAN checks.
+
+**Licensed.** The current ligand-preparation, docking and interaction stages
+require a **Schrödinger** licence (LigPrep, Glide, Epik, and the
+`structutils.interactions` modules used by
+`controlled_interaction_worker.py`). The worker runs under Schrödinger's own
+Python via `$SCHRODINGER/run python3`, not the DiffSBDD environment, so
+`$SCHRODINGER` must be set.
+
+Replacing these stages with open-source equivalents is the main planned
+development — see [`docs/backends.md`](docs/backends.md).
+
+## Running
+
+Copy `configs/paths.env` to `configs/paths.local.env` and point it at your
+DiffSBDD clone, the pretrained checkpoint, and your prepared receptor, Glide
+grid and reference ligand. Then:
+
+```bash
+./scripts/run_archive.sh      # archive-based active learning
+./scripts/run_classical.sh    # classical (current-round-only) active learning
+./scripts/run_baseline.sh     # unchanged pretrained checkpoint, no fine-tuning
+```
+
+The three arms differ only in how the fine-tuning set is built — the archive
+arm trains on the whole cumulative archive
+(`--archive_training_mode cumulative_filter_pass`), the classical arm on the
+round just finished (`disabled`), and the baseline arm not at all. Every gate,
+sampling and compute setting is shared through `configs/`, and the run scripts
+are checked to pass byte-identical gate arguments in all three arms.
+
+Two caveats are worth reading before comparing your numbers to the paper's: the
+train/validation split was **not** the same in the two published learning runs,
+and the classical arm was run from an earlier build of these tools. Both are
+documented in [`docs/toolset-provenance.md`](docs/toolset-provenance.md). The
+commands as published are kept verbatim in [`paper-runs/`](paper-runs/).
+
+Any extra arguments are passed straight through to the loop script, so resuming
+an interrupted run is:
+
+```bash
+./scripts/run_archive.sh --resume --resume_round 12 --resume_from sampling
+```
+
+Valid `--resume_from` stages are `sampling`, `ligprep`, `predocking`,
+`docking`, `controlled`, `shape` and `selection`.
+
+### Applying the workflow to another target
+
+Nothing in the pipeline hardcodes DRD2 paths — every path is passed on the
+command line — but two values still default to the 6CM4 campaign: the Glide
+receptor-constraint label and the Glide job-name prefix.
+
+1. Point `configs/paths.local.env` at your receptor, grid and reference ligand,
+   and set `TARGET_PREFIX` there.
+2. Build a Glide grid containing your own receptor constraint and pass its
+   label, in Schrödinger's `CHAIN:RESNAME:RESNUM:ATOM(type):index` form:
+
+   ```bash
+   ./scripts/run_archive.sh --glide_constraint_label "A:ASP:155:OD1(hbond):1"
+   ```
+
+3. Edit the gate values and the `--controlled_interaction` requirement in
+   `configs/gates_drd2_6cm4.env` to match your own design criteria.
+
+The docking-score gate (`--docking_score_min`) is target-specific by
+construction: the published value is the mean Glide SP score of risperidone
+cross-docked into two independent DRD2 structures, minus one standard
+deviation. Derive the equivalent number for your own reference ligand rather
+than reusing `-8.687`.
+
+## Target preparation
+
+The receptor was prepared with Schrödinger's Protein Preparation Wizard
+(hydrogens and disulfides assigned, protonation states from Epik at pH 7 ± 2,
+loops and side chains rebuilt with Prime, hydrogen-bond network optimised with
+PROPKA at pH 7, restrained minimisation with OPLS4). The Glide grid was built
+around the co-crystallised ligand with default box settings plus a receptor
+hydrogen-bond constraint on the ASP114 carboxylate.
+
+## Data
+
+Checkpoints, archives and per-round outputs are too large for git and will be
+deposited separately.
+
+- Pretrained starting checkpoint: `crossdocked_fullatom_cond.ckpt` from
+  [DiffSBDD][diffsbdd]
+- Fine-tuned checkpoints, cumulative archives and per-round selection tables:
+  Zenodo DOI — *to be added*
+
+## Citation
+
+*Manuscript in preparation — citation to be added.*
+
+## Licence and acknowledgements
+
+Released under the [MIT Licence](LICENSE). Built on
+[DiffSBDD][diffsbdd] (Schneuing et al., MIT Licence), which is not redistributed
+here and must be installed separately.
+
+[diffsbdd]: https://github.com/arneschneuing/DiffSBDD
