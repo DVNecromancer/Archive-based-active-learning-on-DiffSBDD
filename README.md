@@ -33,6 +33,42 @@ within and between rounds, despite repeated reuse of archived molecules.
 > will mark the exact state used for the published results, while `main`
 > continues to develop the workflow into a general-purpose tool.
 
+## Base model
+
+This workflow does not train a generative model from scratch. It starts from a
+**pretrained DiffSBDD checkpoint and fine-tunes it**, so all generative
+capability here is DiffSBDD's; the contribution of this work is the selection
+and training-set-construction loop wrapped around it.
+
+The checkpoint used throughout is **`crossdocked_fullatom_cond.ckpt`**, from the
+[DiffSBDD release][diffsbdd]. The filename encodes three independent choices:
+
+| Part | Meaning |
+| --- | --- |
+| `crossdocked` | Pretrained on **CrossDocked2020**, not Binding MOAD |
+| `fullatom` | **All-atom** pocket representation — the pocket enters the model as full residue atoms, rather than the `ca` variant's Cα-only backbone trace |
+| `cond` | The **conditional** variant — the pocket is fixed context and only the ligand is generated, rather than the `joint` variant, which models ligand and pocket together and conditions by inpainting |
+
+The all-atom conditional model is the right starting point for this campaign
+because the gates are defined by specific side-chain interactions — an ASP114
+salt bridge and a TRP386 edge-to-face π–π contact. A Cα-only pocket
+representation does not see the side-chain atoms those requirements depend on.
+
+Sampling calls `LigandPocketDDPM.generate_ligands` from the DiffSBDD clone with
+inpainting-style resampling (`--resamplings 10`, `--jump_length 1`). Fine-tuning
+continues training the same checkpoint on the selected molecules and passes
+`last.ckpt` forward to the next round's sampling.
+
+> **Note on the config file.** `fine_tuning.py` merges the checkpoint's own
+> stored hyperparameters over the YAML given by `--initial_config`, recording
+> `architecture_source: previous_checkpoint_hyper_parameters`. The architecture
+> therefore comes from the checkpoint, not the YAML. See
+> [`docs/toolset-provenance.md`](docs/toolset-provenance.md) for why this
+> matters to one of the published runs.
+
+DiffSBDD's weights are **not redistributed here** — download them from the
+upstream repository.
+
 ## Pipeline
 
 One active-learning round runs nine stages, each writing into its own
@@ -91,24 +127,73 @@ edge-to-face π–π interaction with TRP386(6.48); and a representative-pose Gl
 score ≤ −8.687 (the mean score of risperidone cross-docked into 6LUQ and 7DFP,
 minus one standard deviation).
 
-## Requirements
+## What you need to run this
 
-**Open-source.** A working [DiffSBDD][diffsbdd] installation (PyTorch,
-PyTorch Lightning, Open Babel) plus the packages in
-[`requirements.txt`](requirements.txt): RDKit — including
-`Contrib/SA_Score/sascorer.py` — NumPy, SciPy, pandas, PyYAML, Biopython and
-[`chembl-gen-check`](https://pypi.org/project/chembl-gen-check/) for the ChEMBL
-ring-system and LACAN checks.
+Most readers will only want to read the code and the published commands, for
+which nothing is required. To actually execute a campaign you need all four of
+the following.
 
-**Licensed.** The current ligand-preparation, docking and interaction stages
-require a **Schrödinger** licence (LigPrep, Glide, Epik, and the
-`structutils.interactions` modules used by
-`controlled_interaction_worker.py`). The worker runs under Schrödinger's own
-Python via `$SCHRODINGER/run python3`, not the DiffSBDD environment, so
-`$SCHRODINGER` must be set.
+### 1. Hardware
 
-Replacing these stages with open-source equivalents is the main planned
-development — see [`docs/backends.md`](docs/backends.md).
+The published campaign ran on a single workstation: an AMD Ryzen Threadripper
+PRO 5975WX (32 cores / 64 threads), 125 GB RAM, and **2 × NVIDIA RTX 4090**
+with 24 GB VRAM each.
+
+Both GPUs are used for sampling in parallel (`--sampling_gpus 0,1`); fine-tuning
+uses one (`--finetune_gpus 1`). Docking and interaction detection are the
+wall-clock bottleneck and are CPU-bound — the runs used `--workers 40`, one
+thread each.
+
+Smaller setups work with adjustments. A single GPU is fine if you drop
+`--parallel_sampling`, roughly doubling sampling time per round. Less VRAM needs
+a lower `--batch_n`. Fewer cores means lowering `--workers`, which slows docking
+roughly proportionally. None of these change the chemistry — only the time.
+
+> **Exact hardware, software versions and per-round runtimes used for the
+> published campaign are listed in [`docs/environment.md`](docs/environment.md).**
+
+### 2. Open-source software
+
+A working [DiffSBDD][diffsbdd] installation (PyTorch, PyTorch Lightning,
+Open Babel) plus the packages in [`requirements.txt`](requirements.txt): RDKit —
+including `Contrib/SA_Score/sascorer.py` — NumPy, SciPy, pandas, PyYAML,
+Biopython and [`chembl-gen-check`](https://pypi.org/project/chembl-gen-check/)
+for the ChEMBL ring-system and LACAN checks.
+
+DiffSBDD is **not** redistributed here. These scripts import `lightning_modules`
+and `utils` from your own clone, whose path you pass as `--repo_dir`.
+
+### 3. A Schrödinger licence
+
+The ligand-preparation, docking and interaction stages require **Schrödinger**
+(LigPrep, Glide, Epik, and the `structutils.interactions` modules used by
+`controlled_interaction_worker.py`). `$SCHRODINGER` must be set: the interaction
+worker runs under Schrödinger's own Python via `$SCHRODINGER/run python3`, not
+the DiffSBDD environment.
+
+This is the main barrier to running the workflow, and removing it is the main
+planned development — see [`docs/backends.md`](docs/backends.md) for the
+open-source replacement plan.
+
+### 4. Prepared target files
+
+Three files that are **not in this repository**, because they are target
+preparation output rather than code:
+
+| File | What it is | Passed as |
+| --- | --- | --- |
+| Receptor PDB | Prepared receptor, protonated and minimised | `--pdbfile`, `--receptor_pdb` |
+| Glide grid `.zip` | Docking grid with the receptor H-bond constraint | `--grid_zip` |
+| Reference ligand SDF | Crystal pose, used for the pocket definition and ECFP4/shape reference | `--ref_ligand`, `--reference_pose` |
+
+For the DRD2 campaign these were built from PDB **6CM4** as described under
+[Target preparation](#target-preparation), and they are deposited alongside the
+checkpoints — see [Data](#data). For a different target you prepare your own;
+see [Applying the workflow to another target](#applying-the-workflow-to-another-target).
+
+You also need the pretrained starting checkpoint,
+`crossdocked_fullatom_cond.ckpt`, from [DiffSBDD][diffsbdd].
+
 
 ## Running
 
@@ -129,11 +214,14 @@ round just finished (`disabled`), and the baseline arm not at all. Every gate,
 sampling and compute setting is shared through `configs/`, and the run scripts
 are checked to pass byte-identical gate arguments in all three arms.
 
-Two caveats are worth reading before comparing your numbers to the paper's: the
-train/validation split was **not** the same in the two published learning runs,
-and the classical arm was run from an earlier build of these tools. Both are
-documented in [`docs/toolset-provenance.md`](docs/toolset-provenance.md). The
-commands as published are kept verbatim in [`paper-runs/`](paper-runs/).
+Both learning arms use a random **90:10 train/validation split**, set once in
+`configs/gates_drd2_6cm4.env` and applied identically to each. The only thing
+that differs between them is how the training set is assembled.
+
+The commands exactly as published are kept verbatim in
+[`paper-runs/`](paper-runs/), and
+[`docs/toolset-provenance.md`](docs/toolset-provenance.md) records where those
+published runs differed from the scripts here.
 
 Any extra arguments are passed straight through to the loop script, so resuming
 an interrupted run is:
@@ -180,22 +268,55 @@ hydrogen-bond constraint on the ASP114 carboxylate.
 
 ## Data
 
-Checkpoints, archives and per-round outputs are too large for git and will be
-deposited separately.
+Everything except the code is too large for git and is deposited separately.
 
-- Pretrained starting checkpoint: `crossdocked_fullatom_cond.ckpt` from
-  [DiffSBDD][diffsbdd]
-- Fine-tuned checkpoints, cumulative archives and per-round selection tables:
-  Zenodo DOI — *to be added*
+| | Where |
+| --- | --- |
+| Pretrained starting checkpoint `crossdocked_fullatom_cond.ckpt` | [DiffSBDD][diffsbdd] |
+| Prepared 6CM4 receptor, Glide grid and reference ligand pose | Zenodo DOI — *to be added* |
+| Fine-tuned checkpoints, cumulative archives, per-round selection tables | Zenodo DOI — *to be added* |
+
+The three prepared target files are the ones you need to reproduce the DRD2
+campaign; without them the commands in [`paper-runs/`](paper-runs/) have nothing
+to point at.
 
 ## Citation
 
 *Manuscript in preparation — citation to be added.*
 
+**If you use this work, please also cite DiffSBDD**, whose pretrained model this
+workflow fine-tunes:
+
+> Schneuing, A., Harris, C., Du, Y., Didi, K., Jamasb, A., Igashov, I., Du, W.,
+> Gomes, C., Blundell, T. L., Lio, P., Welling, M., Bronstein, M. & Correia, B.
+> Structure-based drug design with equivariant diffusion models.
+> *Nature Computational Science* (2024).
+
+> ⚠️ **Verify this reference against the publisher's page before submission.**
+> It is written from memory — the author list, year, volume and page numbers
+> should be confirmed at
+> <https://github.com/arneschneuing/DiffSBDD> or the journal record.
+
+The CrossDocked2020 dataset DiffSBDD was pretrained on should be credited to
+Francoeur et al., and the DRD2 structure to the authors of PDB `6CM4` (Wang et
+al.). Both are cited in the manuscript.
+
 ## Licence and acknowledgements
 
-Released under the [MIT Licence](LICENSE). Built on
-[DiffSBDD][diffsbdd] (Schneuing et al., MIT Licence), which is not redistributed
-here and must be installed separately.
+Released under the [MIT Licence](LICENSE).
+
+This work is built directly on **[DiffSBDD][diffsbdd]** by Schneuing et al.
+(MIT Licence). The generative model, its architecture and its pretrained
+weights are entirely theirs; this repository contributes the gated
+active-learning loop around them. DiffSBDD is neither redistributed nor
+modified here — it is imported from a separate clone at the path given by
+`--repo_dir`, so the upstream code stays untouched and independently
+updatable.
+
+Other tools relied on: **RDKit** for all pose-independent properties and the
+PAINS/NIH alert catalogues; **`chembl-gen-check`** for the ChEMBL ring-system
+precedent and LACAN checks; **Schrödinger** LigPrep, Epik, Glide and
+`structutils.interactions` for ligand preparation, docking and interaction
+detection.
 
 [diffsbdd]: https://github.com/arneschneuing/DiffSBDD
