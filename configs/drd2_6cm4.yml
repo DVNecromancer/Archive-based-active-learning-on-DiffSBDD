@@ -22,9 +22,18 @@ paths:
 target:
   prefix: 6CM4
   receptor: ~/DiffSBDD/DRD2/6CM4_grid_4_inter.pdb
-  grid: ~/DiffSBDD/DRD2/6CM4_grid_ASP114_hbond.zip
   reference_ligand: ~/DiffSBDD/DRD2/6CM4_ref_pose.sdf
-  # Glide receptor constraint, as defined in the grid.
+
+  # One grid per docking mode. A constrained run needs a grid that actually
+  # defines the constraint; an unconstrained run works against either, and
+  # falls back to the constrained grid if no plain one is given. A single
+  # path here instead of a mapping is also accepted.
+  grid:
+    constrained: ~/DiffSBDD/DRD2/6CM4_grid_ASP114_hbond.zip
+    unconstrained: ~/DiffSBDD/DRD2/6CM4_grid_plain.zip
+
+  # Glide USE_CONS label, as defined in the constrained grid.
+  # Required when docking.mode is 'constrained'.
   glide_constraint: "A:ASP:114:OD2(hbond):1"
 
 sampling:
@@ -34,6 +43,12 @@ sampling:
   gpus: [0, 1]               # both used in parallel
 
 docking:
+  # constrained   - Glide must satisfy the receptor constraint above. This is
+  #                 what the published campaign used.
+  # unconstrained - dock freely into the grid, and let the pose-level
+  #                 interaction gate do the filtering. Needed for any backend
+  #                 that has no constraint mechanism, such as Vina.
+  mode: constrained
   precision: SP
   max_poses: 5
   timeout: 3600

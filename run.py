@@ -52,6 +52,7 @@ DEFAULTS: Dict[str, Any] = {
         "seed": 42,
     },
     "docking": {
+        "mode": "constrained",   # constrained | unconstrained
         "precision": "SP",
         "max_poses": 5,
         "timeout": 3600,
@@ -150,6 +151,41 @@ def require(cfg: dict, section: str, key: str):
     return value
 
 
+def resolve_grid(cfg: dict) -> str:
+    """Pick the Glide grid that matches the docking mode.
+
+    target.grid may be a single path, or a mapping with one entry per mode:
+
+        grid:
+          constrained:   6CM4_grid_ASP114_hbond.zip
+          unconstrained: 6CM4_grid_plain.zip
+
+    A constrained run needs a grid that actually defines the constraint, so the
+    two are not interchangeable in that direction. An unconstrained run works
+    against either, and falls back to the constrained grid if no separate plain
+    grid was given.
+    """
+    mode = cfg["docking"]["mode"]
+    grid = cfg["target"].get("grid")
+    if grid in (None, ""):
+        sys.exit("Config is missing required value: target.grid")
+    if isinstance(grid, str):
+        return expand(grid)
+    if not isinstance(grid, dict):
+        sys.exit(f"target.grid must be a path or a mapping of mode -> path, got {grid!r}")
+
+    if mode in grid:
+        return expand(grid[mode])
+    if mode == "unconstrained" and "constrained" in grid:
+        # Safe direction: a constrained grid can be docked into without
+        # invoking its constraint.
+        return expand(grid["constrained"])
+    sys.exit(
+        f"target.grid has no entry for docking.mode '{mode}'. "
+        f"Available: {', '.join(sorted(grid))}"
+    )
+
+
 def pair(value, name: str):
     if value is None:
         return None, None
@@ -196,9 +232,16 @@ def build_flags(cfg: dict, run_dir: Path) -> List[str]:
     add(f, "--receptor_pdb", receptor)
     add(f, "--ref_ligand", reference)
     add(f, "--reference_pose", reference)
-    add(f, "--grid_zip", expand(require(cfg, "target", "grid")))
+    add(f, "--grid_zip", resolve_grid(cfg))
     add(f, "--target_prefix", target["prefix"])
-    if target.get("glide_constraint"):
+    add(f, "--glide_docking_mode", docking["mode"])
+    if docking["mode"] == "constrained":
+        if not target.get("glide_constraint"):
+            sys.exit(
+                "docking.mode is 'constrained' but target.glide_constraint is not set.\n"
+                "Give the constraint label defined in your grid, or set "
+                "docking.mode: unconstrained."
+            )
         add(f, "--glide_constraint_label", target["glide_constraint"])
 
     # --- sampling ---------------------------------------------------------

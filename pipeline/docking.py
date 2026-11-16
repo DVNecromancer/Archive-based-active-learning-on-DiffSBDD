@@ -65,6 +65,9 @@ CONSTRAINED_GLIDE_DEFAULT_PRECISION = "SP"
 CONSTRAINED_GLIDE_DEFAULT_POSTDOCK_NPOSE = 100
 CONSTRAINED_GLIDE_ENHANCED_SAMPLING = 4
 CONSTRAINED_GLIDE_CONSTRAINT_LABEL = "A:ASP:114:OD2(hbond):1"
+# When False, no CONSTRAINT_GROUP / FEATURE block is written and
+# GLIDE_CONS_FINALONLY is omitted, so Glide docks into the grid freely.
+CONSTRAINED_GLIDE_USE_CONSTRAINT = True
 
 
 REQUIRED_INTERACTION_FIELDS = [
@@ -1221,15 +1224,24 @@ def write_glide_in(
     postdock_npose: Optional[int] = None,
     extra_keywords: Sequence[Tuple[str, str]] = (),
 ) -> None:
-    """Write one constrained Glide docking input file.
+    """Write one Glide docking input file, constrained or unconstrained.
 
     Fixed workflow settings:
       - FORCEFIELD OPLS4
-      - GLIDE_CONS_FINALONLY True
       - NENHANCED_SAMPLING 4
       - POSTDOCKSTRAIN True
-      - receptor constraint A:ASP:114:OD2(hbond):1
-      - ligand donor FEATURE patterns matching the validated constrained input
+
+    When CONSTRAINED_GLIDE_USE_CONSTRAINT is true (the default, and what the
+    published campaign used) the file additionally carries:
+      - GLIDE_CONS_FINALONLY True
+      - a CONSTRAINT_GROUP requiring CONSTRAINED_GLIDE_CONSTRAINT_LABEL
+      - ligand donor FEATURE patterns the constraint matches against
+
+    When it is false those three blocks are omitted entirely and Glide docks
+    freely into the grid. This requires nothing of the grid, so an
+    unconstrained run works against either a plain grid or a grid that happens
+    to define constraints. The reverse is not true: USE_CONS against a grid
+    with no matching constraint is a Glide error.
 
     SP and POSTDOCK_NPOSE=100 are the workflow defaults, while the existing
     dedicated CLI options can still explicitly override precision and
@@ -1248,7 +1260,7 @@ def write_glide_in(
 
     lines = [
         f"FORCEFIELD   {CONSTRAINED_GLIDE_FORCEFIELD}\n",
-        "GLIDE_CONS_FINALONLY   True\n",
+        *(["GLIDE_CONS_FINALONLY   True\n"] if CONSTRAINED_GLIDE_USE_CONSTRAINT else []),
         f"GRIDFILE   {grid_zip.resolve()}\n",
         f"LIGANDFILE   {ligand_path.resolve()}\n",
         f"NENHANCED_SAMPLING   {CONSTRAINED_GLIDE_ENHANCED_SAMPLING}\n",
@@ -1273,18 +1285,24 @@ def write_glide_in(
             "POSE_OUTTYPE ligandlib_sd\n",
             f"JOBNAME      {jobname}\n",
             "\n",
-            "[CONSTRAINT_GROUP:1]\n",
-            f"    USE_CONS   {CONSTRAINED_GLIDE_CONSTRAINT_LABEL},\n",
-            "    NREQUIRED_CONS   ALL\n",
-            "\n",
-            "[FEATURE:1]\n",
-            '    PATTERN1   "[#1][#7] 1 include"\n',
-            '    PATTERN2   "[#1][S;X2] 1 include"\n',
-            '    PATTERN3   "[#1][O-] 1 include"\n',
-            '    PATTERN4   "[#1][O;X2] 1 include"\n',
-            "\n",
         ]
     )
+
+    if CONSTRAINED_GLIDE_USE_CONSTRAINT:
+        lines.extend(
+            [
+                "[CONSTRAINT_GROUP:1]\n",
+                f"    USE_CONS   {CONSTRAINED_GLIDE_CONSTRAINT_LABEL},\n",
+                "    NREQUIRED_CONS   ALL\n",
+                "\n",
+                "[FEATURE:1]\n",
+                '    PATTERN1   "[#1][#7] 1 include"\n',
+                '    PATTERN2   "[#1][S;X2] 1 include"\n',
+                '    PATTERN3   "[#1][O-] 1 include"\n',
+                '    PATTERN4   "[#1][O;X2] 1 include"\n',
+                "\n",
+            ]
+        )
 
     infile.write_text("".join(lines), encoding="utf-8")
 
@@ -2101,6 +2119,10 @@ def apply_glide_overrides(args: argparse.Namespace) -> None:
     global CONSTRAINED_GLIDE_CONSTRAINT_LABEL
     global CONSTRAINED_GLIDE_FORCEFIELD
     global CONSTRAINED_GLIDE_ENHANCED_SAMPLING
+    global CONSTRAINED_GLIDE_USE_CONSTRAINT
+
+    mode = clean_str(getattr(args, "glide_docking_mode", "")) or "constrained"
+    CONSTRAINED_GLIDE_USE_CONSTRAINT = mode != "unconstrained"
 
     label = clean_str(getattr(args, "glide_constraint_label", "")) or CONSTRAINED_GLIDE_CONSTRAINT_LABEL
     forcefield = clean_str(getattr(args, "glide_forcefield", "")) or CONSTRAINED_GLIDE_FORCEFIELD
@@ -2153,6 +2175,19 @@ def parse_args(argv: Optional[Sequence[str]] = None) -> argparse.Namespace:
     parser.add_argument("--lig_vscale", "--lig-vscale", dest="lig_vscale", type=float, default=None)
     parser.add_argument("--lig_ccut", "--lig-ccut", dest="lig_ccut", type=float, default=None)
     parser.add_argument("--postdock_npose", "--postdock-npose", dest="postdock_npose", type=int, default=None)
+    parser.add_argument(
+        "--glide_docking_mode",
+        "--glide-docking-mode",
+        dest="glide_docking_mode",
+        choices=["constrained", "unconstrained"],
+        default="constrained",
+        help=(
+            "constrained (default, and what the published campaign used) requires "
+            "the receptor constraint named by --glide_constraint_label, so --grid_zip "
+            "must define it. unconstrained omits the CONSTRAINT_GROUP and FEATURE "
+            "blocks and docks freely, which works against any grid."
+        ),
+    )
     parser.add_argument(
         "--glide_constraint_label",
         "--glide-constraint-label",

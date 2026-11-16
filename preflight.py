@@ -176,6 +176,9 @@ def check_paths(report: Report, cfg: dict, entrypoint: Path) -> None:
         ("reference ligand", "reference_ligand", "target"),
     ]:
         value = cfg[section].get(key)
+        if key == "grid" and isinstance(value, dict):
+            mode = cfg["docking"].get("mode", "constrained")
+            value = value.get(mode) or value.get("constrained")
         if value in (None, ""):
             if key == "model_config" and cfg["run"]["arm"] == "baseline":
                 continue  # baseline never trains, so it needs no architecture config
@@ -275,9 +278,14 @@ def check_required_residue(report: Report, cfg: dict) -> None:
 
 def check_grid(report: Report, cfg: dict) -> None:
     group = "Target inputs"
+    mode = cfg["docking"].get("mode", "constrained")
     grid = cfg["target"].get("grid")
     if not grid:
         return
+    if isinstance(grid, dict):
+        grid = grid.get(mode) or grid.get("constrained")
+        if not grid:
+            return
     path = expand(grid)
     if not path.is_file():
         return
@@ -288,8 +296,13 @@ def check_grid(report: Report, cfg: dict) -> None:
         names = archive.namelist()
     report.ok(group, "Glide grid", f"{len(names)} files in archive")
 
+    if mode != "constrained":
+        report.ok(group, "docking mode", "unconstrained; no receptor constraint required")
+        return
     constraint = cfg["target"].get("glide_constraint")
     if not constraint:
+        report.fail(group, "grid constraint",
+                    "docking.mode is 'constrained' but target.glide_constraint is not set")
         return
     # Constraint label looks like A:ASP:114:OD2(hbond):1 - check the residue
     # number appears somewhere in the grid's text files.

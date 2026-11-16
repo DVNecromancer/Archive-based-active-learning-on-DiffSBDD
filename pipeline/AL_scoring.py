@@ -4385,6 +4385,7 @@ def run_five_tools(args, command_log: List[dict]) -> None:
         add_if(cmd, "--lig_ccut", args.glide_lig_ccut)
         add_if(cmd, "--postdock_npose", args.glide_postdock_npose)
         add_if(cmd, "--glide_constraint_label", args.glide_constraint_label)
+        add_if(cmd, "--glide_docking_mode", args.glide_docking_mode)
         for item in args.glide_keyword:
             cmd.extend(["--glide_keyword", item])
         if args.resume:
@@ -4679,6 +4680,9 @@ def parse_args(argv: Optional[Sequence[str]] = None) -> argparse.Namespace:
     parser.add_argument("--glide_lig_vscale", type=float, default=None)
     parser.add_argument("--glide_lig_ccut", type=float, default=None)
     parser.add_argument("--glide_postdock_npose", type=int, default=None)
+    parser.add_argument("--glide_docking_mode", choices=["constrained", "unconstrained"],
+                        default=None,
+                        help="constrained (default) requires the receptor constraint in the grid; unconstrained docks freely and works with any grid.")
     parser.add_argument("--glide_constraint_label", default=None, help='Glide USE_CONS receptor-constraint label, in Schrodinger\'s CHAIN:RESNAME:RESNUM:ATOM(type):index form. Must match a constraint present in the Glide grid. Defaults to the DRD2 6CM4 setting "A:ASP:114:OD2(hbond):1" used in the paper.')
     parser.add_argument("--glide_keyword", action="append", default=[])
     parser.add_argument("--skip_existing_docking", action="store_true")
