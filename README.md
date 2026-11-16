@@ -197,15 +197,55 @@ You also need the pretrained starting checkpoint,
 
 ## Running
 
-Copy `configs/paths.env` to `configs/paths.local.env` and point it at your
-DiffSBDD clone, the pretrained checkpoint, and your prepared receptor, Glide
-grid and reference ligand. Then:
+Copy `configs/drd2_6cm4.yml`, point the paths at your own installation, and
+**check it before committing to a multi-day run**:
+
+```bash
+python run.py --config configs/my_campaign.yml --check
+```
+
+That validates everything in a few seconds — packages importable, `$SCHRODINGER`
+set with `glide` and `ligprep` present, every path resolving, the reference
+ligand parsing with 3D coordinates, the requested GPUs visible, the output
+directory writable — and, most usefully, that **the residue named in your
+required-interaction gate actually exists in the receptor with the atoms you
+asked for**. Receptor preparation can renumber residues or relabel chains; if
+that happens, every pose fails the mandatory gate and a week of compute selects
+nothing. This catches it in advance.
+
+When it reports `Ready to run.`:
+
+```bash
+python run.py --config configs/my_campaign.yml
+```
+
+The arm comes from `run.arm` in the config, or `--arm archive|classical|baseline`
+to override it. Preflight runs automatically before each launch, so a broken
+config stops immediately rather than part-way through round one.
+
+Two other useful modes:
+
+```bash
+python run.py --config ... --print-command   # show the command, run nothing
+python run.py --config ... --show-defaults   # print the fully resolved config
+```
+
+### Driving the scripts directly
+
+`run.py` is a thin layer: it builds a command line and launches one of the loop
+scripts, which are unchanged and can still be run by hand. The shell wrappers
+remain for that:
 
 ```bash
 ./scripts/run_archive.sh      # archive-based active learning
 ./scripts/run_classical.sh    # classical (current-round-only) active learning
 ./scripts/run_baseline.sh     # unchanged pretrained checkpoint, no fine-tuning
 ```
+
+These read `configs/paths.env` and `configs/gates_drd2_6cm4.env` instead of the
+YAML. Both routes produce identical campaign arguments — this is checked, flag
+by flag, and the only textual difference is `1.0e-5` versus `1e-05` for the
+learning rate, which argparse parses to the same float.
 
 The three arms differ only in how the fine-tuning set is built — the archive
 arm trains on the whole cumulative archive
@@ -224,9 +264,10 @@ The commands exactly as published are kept verbatim in
 published runs differed from the scripts here.
 
 Any extra arguments are passed straight through to the loop script, so resuming
-an interrupted run is:
+an interrupted run works the same way through either route:
 
 ```bash
+python run.py --config configs/my_campaign.yml --resume --resume_round 12 --resume_from sampling
 ./scripts/run_archive.sh --resume --resume_round 12 --resume_from sampling
 ```
 

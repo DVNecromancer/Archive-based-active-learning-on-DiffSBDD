@@ -1,0 +1,83 @@
+# DRD2 (PDB 6CM4) campaign — the configuration used for the published results.
+#
+#   python run.py --config configs/drd2_6cm4.yml --check   # validate, run nothing
+#   python run.py --config configs/drd2_6cm4.yml           # run it
+#
+# Anything omitted falls back to a built-in default; run.py --show-defaults
+# prints the full resolved configuration.
+
+name: drd2_6cm4
+
+run:
+  arm: archive          # archive | classical | baseline
+  rounds: 20
+
+paths:
+  repo_dir: ~/DiffSBDD/DiffSBDD_model          # your DiffSBDD clone
+  tools_dir: ~/DiffSBDD/archive-al/pipeline    # the pipeline/ directory of this repo
+  checkpoint: ~/DiffSBDD/DiffSBDD_model/checkpoints/crossdocked_fullatom_cond.ckpt
+  model_config: ~/DiffSBDD/DiffSBDD_model/configs/crossdock_fullatom_cond.yml
+  run_root: ~/DiffSBDD/runs
+
+target:
+  prefix: 6CM4
+  receptor: ~/DiffSBDD/DRD2/6CM4_grid_4_inter.pdb
+  grid: ~/DiffSBDD/DRD2/6CM4_grid_ASP114_hbond.zip
+  reference_ligand: ~/DiffSBDD/DRD2/6CM4_ref_pose.sdf
+  # Glide receptor constraint, as defined in the grid.
+  glide_constraint: "A:ASP:114:OD2(hbond):1"
+
+sampling:
+  target_unique: 20000       # unique valid molecules per round
+  batch_n: 50                # molecules per DiffSBDD call
+  min_unique_if_stalled: 19000
+  gpus: [0, 1]               # both used in parallel
+
+docking:
+  precision: SP
+  max_poses: 5
+  timeout: 3600
+  postdock_npose: 100
+
+gates:
+  # --- pose-independent, applied before docking -------------------------
+  hbd: [0, 2]
+  heavy_atoms: [24, 34]
+  formal_charge: [0, 1]
+  cations: [0, 1]
+  rotatable_bonds: [0, 6]
+  consecutive_rotatable_bonds: [0, 5]
+  stereocentres: [0, 3]
+  boiled_egg_yolk: true          # must fall in the BBB yolk
+  no_structural_alerts: true     # PAINS A/B/C + NIH all clear
+  chembl_ring_system: true       # ring systems must have ChEMBL precedent
+
+  # --- pose-level --------------------------------------------------------
+  # Pass if docking_score <= this value. More negative is better, so this is
+  # a ceiling on the score, not a floor. Derived as the mean Glide SP score of
+  # risperidone cross-docked into 6LUQ and 7DFP, minus one standard deviation.
+  docking_score_max: -8.687
+
+  # Mandatory: cationic ligand atom close to ASP114 OD1/OD2, with an explicit
+  # hydrogen bond from the same cationic group.
+  required_interaction:
+    residue: ASP:A:114
+    atoms: [OD1, OD2]
+    contact_distance: 4.0
+    hbond_h_acceptor: 2.5
+    hbond_donor_acceptor: 3.5
+    hbond_angle: 120
+
+  # Must all be present. Format RESNAME:CHAIN:RESNUM|TYPE
+  controlled_interactions:
+    - "TRP:A:386|PiPi_ETF"
+
+finetune:
+  learning_rate: 1.0e-5
+  epochs: 60
+  batch_size: 20
+  train_fraction: 0.9        # validation gets the remainder
+
+compute:
+  workers: 40                # docking/interaction worker processes
+  threads_per_worker: 1
