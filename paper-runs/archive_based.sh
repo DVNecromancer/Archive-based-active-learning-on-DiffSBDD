@@ -3,6 +3,10 @@
 # Tool directory: new_archive_training
 # This is the resume invocation (from round 12, stage sampling); the original
 # run used the same flags without --resume/--resume_round/--resume_from.
+#
+# The paths below are the author's own. The receptor, Glide grid and
+# reference pose they point at are in ../6CM4_case_study/ - see
+# README.md in this directory for the mapping.
 
 python -u /home/wei/Desktop/DiffSBDD/DiffSBDD_model/new_archive_training/active_learning_loop.py \
   --resume \

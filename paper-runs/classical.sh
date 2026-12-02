@@ -18,6 +18,10 @@
 #                                     config used by the archive arm - confirm
 #                                     against round_001/08_finetune/
 #                                     finetune_config_resolved.yml.
+#
+# The paths below are the author's own. The receptor, Glide grid and
+# reference pose they point at are in ../6CM4_case_study/ - see
+# README.md in this directory for the mapping.
 
 python -u /home/wei/Desktop/DiffSBDD/DiffSBDD_model/active_learning_tools_dynamic_gate/active_learning_loop.py \
   --run_dir /home/wei/Desktop/DiffSBDD/archive_training/classical_all_stage1_controlled_stereo_target10000 \

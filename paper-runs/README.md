@@ -18,6 +18,29 @@ All three were launched as resume invocations part-way through the campaign
 earlier rounds used the same flags without `--resume`, `--resume_round` and
 `--resume_from`.
 
+## Where the files these commands point at actually are
+
+The paths below are the author's own and are kept unchanged, because the point
+of this directory is to record exactly what was executed. The target files
+themselves are in this repository:
+
+| Path in these commands | In this repository |
+| --- | --- |
+| `.../receptor_n_pose/6CM4_grid_4_inter.pdb` | [`../6CM4_case_study/6CM4_grid_4_inter.pdb`](../6CM4_case_study/6CM4_grid_4_inter.pdb) |
+| `.../receptor_n_pose/6CM4_grid_ASP114_hbond.zip` | [`../6CM4_case_study/6CM4_grid_ASP114_hbond.zip`](../6CM4_case_study/6CM4_grid_ASP114_hbond.zip) |
+| `.../receptor_n_pose/6CM4_ref_pose.sdf` | [`../6CM4_case_study/6CM4_ref_pose.sdf`](../6CM4_case_study/6CM4_ref_pose.sdf) |
+
+Two paths point outside this repository and are not redistributed:
+
+| Path in these commands | Where to get it |
+| --- | --- |
+| `.../checkpoints/crossdocked_fullatom_cond.ckpt` | the [DiffSBDD](https://github.com/arneschneuing/DiffSBDD) release |
+| `.../configs/crossdock_*_cond.yml` | the DiffSBDD clone you pass as `--repo_dir` |
+
+To run the same campaign without editing paths by hand, use
+`configs/drd2_6cm4.yml`, whose target paths already point at
+`6CM4_case_study/`.
+
 ## Differences between these commands and `scripts/`
 
 Three differences are deliberate and are the only ones that affect behaviour:

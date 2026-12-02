@@ -177,31 +177,36 @@ open-source replacement plan.
 
 ### 4. Prepared target files
 
-Three files that are **not in this repository**, because they are target
-preparation output rather than code:
+The DRD2 target is included in this repository, under
+[`6CM4_case_study/`](6CM4_case_study/):
 
 | File | What it is | Passed as |
 | --- | --- | --- |
-| Receptor PDB | Prepared receptor, protonated and minimised | `--pdbfile`, `--receptor_pdb` |
-| Glide grid `.zip` | Docking grid with the receptor H-bond constraint | `--grid_zip` |
-| Reference ligand SDF | Crystal pose, used for the pocket definition and ECFP4/shape reference | `--ref_ligand`, `--reference_pose` |
+| `6CM4_grid_4_inter.pdb` | Prepared receptor, protonated and minimised | `--pdbfile`, `--receptor_pdb` |
+| `6CM4_grid_ASP114_hbond.zip` | Glide grid with the ASP114 receptor H-bond constraint | `--grid_zip` |
+| `6CM4_ref_pose.sdf` | Crystal risperidone pose, used for the pocket definition and as the ECFP4/shape reference | `--ref_ligand`, `--reference_pose` |
 
-For the DRD2 campaign these were built from PDB **6CM4** as described under
-[Target preparation](#target-preparation), and they are deposited alongside the
-checkpoints — see [Data](#data). For a different target you prepare your own;
-see [Applying the workflow to another target](#applying-the-workflow-to-another-target).
+`6CM4_ref_pose.sdfgz` is the same reference pose compressed, for stages that
+read `.sdfgz` directly.
 
-You also need the pretrained starting checkpoint,
-`crossdocked_fullatom_cond.ckpt`, from [DiffSBDD][diffsbdd].
+These are target preparation output rather than code — how they were built is
+described under [Target preparation](#target-preparation). For a different
+target you prepare your own; see
+[Applying the workflow to another target](#applying-the-workflow-to-another-target).
+
+The pretrained starting checkpoint, `crossdocked_fullatom_cond.ckpt`, comes from
+[DiffSBDD][diffsbdd] and is not redistributed here.
 
 
 ## Running
 
-Copy `configs/drd2_6cm4.yml`, point the paths at your own installation, and
-**check it before committing to a multi-day run**:
+`configs/drd2_6cm4.yml` is the published campaign, and its target paths already
+point at [`6CM4_case_study/`](6CM4_case_study/). Set `paths.repo_dir`,
+`paths.tools_dir` and `paths.checkpoint` to your own DiffSBDD clone and
+checkpoint, then **check it before committing to a multi-day run**:
 
 ```bash
-python run.py --config configs/my_campaign.yml --check
+python run.py --config configs/drd2_6cm4.yml --check
 ```
 
 That validates everything in a few seconds — packages importable, `$SCHRODINGER`
@@ -216,7 +221,7 @@ nothing. This catches it in advance.
 When it reports `Ready to run.`:
 
 ```bash
-python run.py --config configs/my_campaign.yml
+python run.py --config configs/drd2_6cm4.yml
 ```
 
 The arm comes from `run.arm` in the config, or `--arm archive|classical|baseline`
@@ -259,7 +264,10 @@ Both learning arms use a random **90:10 train/validation split**, set once in
 that differs between them is how the training set is assembled.
 
 The commands exactly as published are kept verbatim in
-[`paper-runs/`](paper-runs/), and
+[`paper-runs/`](paper-runs/), including their original absolute paths — those
+are the record of what was executed, so they are not rewritten.
+[`paper-runs/README.md`](paper-runs/README.md) maps each path onto the
+corresponding file in [`6CM4_case_study/`](6CM4_case_study/).
 [`docs/toolset-provenance.md`](docs/toolset-provenance.md) records where those
 published runs differed from the scripts here.
 
@@ -267,7 +275,7 @@ Any extra arguments are passed straight through to the loop script, so resuming
 an interrupted run works the same way through either route:
 
 ```bash
-python run.py --config configs/my_campaign.yml --resume --resume_round 12 --resume_from sampling
+python run.py --config configs/drd2_6cm4.yml --resume --resume_round 12 --resume_from sampling
 ./scripts/run_archive.sh --resume --resume_round 12 --resume_from sampling
 ```
 
@@ -309,38 +317,27 @@ hydrogen-bond constraint on the ASP114 carboxylate.
 
 ## Data
 
-Everything except the code is too large for git and is deposited separately.
+The prepared DRD2 target — receptor, Glide grid and reference pose — is in
+[`6CM4_case_study/`](6CM4_case_study/), so the commands in
+[`paper-runs/`](paper-runs/) have everything they need to point at.
 
-| | Where |
-| --- | --- |
-| Pretrained starting checkpoint `crossdocked_fullatom_cond.ckpt` | [DiffSBDD][diffsbdd] |
-| Prepared 6CM4 receptor, Glide grid and reference ligand pose | Zenodo DOI — *to be added* |
-| Fine-tuned checkpoints, cumulative archives, per-round selection tables | Zenodo DOI — *to be added* |
+The pretrained starting checkpoint `crossdocked_fullatom_cond.ckpt` comes from
+[DiffSBDD][diffsbdd].
 
-The three prepared target files are the ones you need to reproduce the DRD2
-campaign; without them the commands in [`paper-runs/`](paper-runs/) have nothing
-to point at.
+Fine-tuned checkpoints, the cumulative archives and the per-round selection
+tables run to hundreds of gigabytes and are deposited separately.
 
 ## Citation
 
-*Manuscript in preparation — citation to be added.*
-
-**If you use this work, please also cite DiffSBDD**, whose pretrained model this
-workflow fine-tunes:
+This workflow fine-tunes a pretrained DiffSBDD model, so please cite DiffSBDD:
 
 > Schneuing, A., Harris, C., Du, Y., Didi, K., Jamasb, A., Igashov, I., Du, W.,
 > Gomes, C., Blundell, T. L., Lio, P., Welling, M., Bronstein, M. & Correia, B.
 > Structure-based drug design with equivariant diffusion models.
 > *Nature Computational Science* (2024).
 
-> ⚠️ **Verify this reference against the publisher's page before submission.**
-> It is written from memory — the author list, year, volume and page numbers
-> should be confirmed at
-> <https://github.com/arneschneuing/DiffSBDD> or the journal record.
-
-The CrossDocked2020 dataset DiffSBDD was pretrained on should be credited to
-Francoeur et al., and the DRD2 structure to the authors of PDB `6CM4` (Wang et
-al.). Both are cited in the manuscript.
+Credit for the CrossDocked2020 dataset DiffSBDD was pretrained on belongs to
+Francoeur et al., and for the DRD2 structure to the authors of PDB `6CM4`.
 
 ## Licence and acknowledgements
 

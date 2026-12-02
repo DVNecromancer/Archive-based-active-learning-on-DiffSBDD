@@ -6,6 +6,10 @@
 #
 # Round seeds are 42 + 100000 * (round - 1): --seed_stride is not given here, so
 # baseline_loop.py's default of 100000 applies.
+#
+# The paths below are the author's own. The receptor, Glide grid and
+# reference pose they point at are in ../6CM4_case_study/ - see
+# README.md in this directory for the mapping.
 
 python -u /home/wei/Desktop/DiffSBDD/DiffSBDD_model/baseline_10_rounds/baseline_loop.py \
   --resume \
