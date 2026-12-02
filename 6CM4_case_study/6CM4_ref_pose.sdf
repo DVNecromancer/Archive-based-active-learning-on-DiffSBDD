@@ -1,0 +1,277 @@
+6CM4 - minimized_ligand
+                    3D
+ Schrodinger Suite 2021-1.
+ 58 62  0  0  1  0            999 V2000
+    5.8111    4.2109  -12.8879 C   0  0  0  0  0  0
+    7.2084    3.8923  -13.4020 C   0  0  0  0  0  0
+    8.3593    4.5236  -13.0477 C   0  0  0  0  0  0
+    8.4454    5.7114  -12.0811 C   0  0  0  0  0  0
+    8.8344    5.2393  -10.6661 C   0  0  0  0  0  0
+   10.1764    7.3370  -10.0079 C   0  0  0  0  0  0
+   10.3826    8.3802   -8.8922 C   0  0  0  0  0  0
+   10.6143    7.6884   -7.5271 C   0  0  2  0  0  0
+    9.3637    6.8583   -7.1951 C   0  0  0  0  0  0
+    9.1516    5.7598   -8.2461 C   0  0  0  0  0  0
+   10.9718    8.6131   -6.3749 C   0  0  0  0  0  0
+   11.5648    9.4458   -4.4015 C   0  0  0  0  0  0
+   11.4176    8.2276   -5.0745 C   0  0  0  0  0  0
+   11.7025    7.0333   -4.3913 C   0  0  0  0  0  0
+   12.1510    7.1119   -3.0699 C   0  0  0  0  0  0
+   12.3022    8.3438   -2.4308 C   0  0  0  0  0  0
+   11.9945    9.5377   -3.0783 C   0  0  0  0  0  0
+    9.6275    4.0332  -13.5997 C   0  0  0  0  0  0
+   10.8247    2.3718  -14.8830 C   0  0  0  0  0  0
+   10.6672    1.3925  -16.0589 C   0  0  0  0  0  0
+    9.5863    0.3606  -15.7519 C   0  0  0  0  0  0
+    8.2219    1.0442  -15.5538 C   0  0  0  0  0  0
+    8.2888    2.3001  -14.6708 C   0  0  0  0  0  0
+   12.7626    8.3844   -1.1644 F   0  0  0  0  0  0
+    8.9979    6.3947   -9.6487 N   0  3  2  0  0  0
+   10.8793    9.9240   -6.4625 N   0  0  0  0  0  0
+    9.5208    2.8961  -14.3783 N   0  0  0  0  0  0
+    7.1889    2.8040  -14.2252 N   0  0  0  0  0  0
+   11.2282   10.4735   -5.2251 O   0  0  0  0  0  0
+   10.6977    4.6005  -13.3542 O   0  0  0  0  0  0
+    5.3298    3.3125  -12.4992 H   0  0  0  0  0  0
+    5.8077    4.9399  -12.0802 H   0  0  0  0  0  0
+    5.1937    4.6024  -13.6963 H   0  0  0  0  0  0
+    7.5028    6.2547  -12.0538 H   0  0  0  0  0  0
+    9.1632    6.4342  -12.4692 H   0  0  0  0  0  0
+    9.7725    4.6837  -10.6525 H   0  0  0  0  0  0
+    8.0463    4.6019  -10.2638 H   0  0  0  0  0  0
+   11.0586    6.7161  -10.1509 H   0  0  0  0  0  0
+    9.9218    7.8291  -10.9461 H   0  0  0  0  0  0
+    9.5129    9.0395   -8.8571 H   0  0  0  0  0  0
+   11.2556    8.9757   -9.1649 H   0  0  0  0  0  0
+   11.4555    7.0014   -7.6439 H   0  0  0  0  0  0
+    8.4808    7.4940   -7.1245 H   0  0  0  0  0  0
+    9.4887    6.3575   -6.2361 H   0  0  0  0  0  0
+    8.2369    5.1994   -8.0485 H   0  0  0  0  0  0
+    9.9962    5.0715   -8.2977 H   0  0  0  0  0  0
+   11.5936    6.0767   -4.8777 H   0  0  0  0  0  0
+   12.3899    6.2047   -2.5343 H   0  0  0  0  0  0
+   12.0877   10.4880   -2.5812 H   0  0  0  0  0  0
+   11.4488    3.1958  -15.2359 H   0  0  0  0  0  0
+   11.3590    1.9267  -14.0425 H   0  0  0  0  0  0
+   11.6204    0.9043  -16.2633 H   0  0  0  0  0  0
+   10.4146    1.9412  -16.9680 H   0  0  0  0  0  0
+    9.8589   -0.2024  -14.8574 H   0  0  0  0  0  0
+    9.5239   -0.3665  -16.5629 H   0  0  0  0  0  0
+    7.5162    0.3309  -15.1250 H   0  0  0  0  0  0
+    7.8121    1.3298  -16.5231 H   0  0  0  0  0  0
+    8.1457    6.9459   -9.6391 H   0  0  0  0  0  0
+  1  2  1  0  0  0
+  1 31  1  0  0  0
+  1 32  1  0  0  0
+  1 33  1  0  0  0
+  2  3  2  0  0  0
+  2 28  1  0  0  0
+  3  4  1  0  0  0
+  3 18  1  0  0  0
+  4  5  1  0  0  0
+  4 34  1  0  0  0
+  4 35  1  0  0  0
+  5 25  1  0  0  0
+  5 36  1  0  0  0
+  5 37  1  0  0  0
+  6  7  1  0  0  0
+  6 25  1  0  0  0
+  6 38  1  0  0  0
+  6 39  1  0  0  0
+  7  8  1  0  0  0
+  7 40  1  0  0  0
+  7 41  1  0  0  0
+  8  9  1  0  0  0
+  8 11  1  0  0  0
+  8 42  1  0  0  0
+  9 10  1  0  0  0
+  9 43  1  0  0  0
+  9 44  1  0  0  0
+ 10 25  1  0  0  0
+ 10 45  1  0  0  0
+ 10 46  1  0  0  0
+ 11 13  1  0  0  0
+ 11 26  2  0  0  0
+ 12 13  1  0  0  0
+ 12 17  2  0  0  0
+ 12 29  1  0  0  0
+ 13 14  2  0  0  0
+ 14 15  1  0  0  0
+ 14 47  1  0  0  0
+ 15 16  2  0  0  0
+ 15 48  1  0  0  0
+ 16 17  1  0  0  0
+ 16 24  1  0  0  0
+ 17 49  1  0  0  0
+ 18 27  1  0  0  0
+ 18 30  2  0  0  0
+ 19 20  1  0  0  0
+ 19 27  1  0  0  0
+ 19 50  1  0  0  0
+ 19 51  1  0  0  0
+ 20 21  1  0  0  0
+ 20 52  1  0  0  0
+ 20 53  1  0  0  0
+ 21 22  1  0  0  0
+ 21 54  1  0  0  0
+ 21 55  1  0  0  0
+ 22 23  1  0  0  0
+ 22 56  1  0  0  0
+ 22 57  1  0  0  0
+ 23 27  1  0  0  0
+ 23 28  2  0  0  0
+ 25 58  1  0  0  0
+ 26 29  1  0  0  0
+M  CHG  1  25   1
+M  END
+> <s_m_entry_id>
+88
+
+> <s_m_entry_name>
+6cm4.1_ligand
+
+> <s_m_Source_Path>
+C:\Users\dave.dai\OneDrive - Sosei Heptares\Documents\Schrodinger
+
+> <s_m_Source_File>
+6cm4.pdb
+
+> <i_m_Source_File_Index>
+1
+
+> <s_pdb_PDB_TITLE>
+STRUCTURE OF THE D2 DOPAMINE RECEPTOR BOUND TO THE ATYPICAL ANTIPSYCHOTIC DRUG RISPERIDONE
+
+> <s_pdb_PDB_ID>
+6CM4
+
+> <r_pdb_PDB_CRYST1_a>
+50.979
+
+> <r_pdb_PDB_CRYST1_b>
+72.523
+
+> <r_pdb_PDB_CRYST1_c>
+151.307
+
+> <r_pdb_PDB_CRYST1_alpha>
+90
+
+> <r_pdb_PDB_CRYST1_beta>
+90
+
+> <r_pdb_PDB_CRYST1_gamma>
+90
+
+> <s_pdb_PDB_CRYST1_Space_Group>
+P 21 21 21
+
+> <i_pdb_PDB_CRYST1_z>
+4
+
+> <s_pdb_PDB_CLASSIFICATION>
+MEMBRANE PROTEIN
+
+> <s_pdb_PDB_DEPOSITION_DATE>
+02-MAR-18
+
+> <s_pdb_PDB_format_version>
+3.30
+
+> <r_pdb_PDB_R>
+0.226
+
+> <r_pdb_PDB_Rfree>
+0.249
+
+> <r_pdb_PDB_RESOLUTION>
+2.87
+
+> <s_pdb_PDB_EXPDTA>
+X-RAY DIFFRACTION
+
+> <r_pdb_PDB_EXPDTA_TEMPERATURE>
+100
+
+> <s_pdb_PDB_REMARK_350_Biomolecule_1_Transform_1_Chains>
+A
+
+> <s_pdb_PDB_REMARK_350_Biomolecule_1_Transform_1_Matrix_1>
+1.000000 0.000000 0.000000   0.000000;0.000000 1.000000 0.000000   0.000000;0.000000 0.000000 1.000000   0.000000
+
+> <s_ppw_entry_id_backup>
+60
+
+> <b_ppw_prepared>
+1
+
+> <s_ppw_prepared_with_version>
+2021-1
+
+> <b_ppw_assigned_bond_orders>
+1
+
+> <b_ppw_added_hydrogens>
+1
+
+> <b_ppw_treated_metals>
+1
+
+> <b_ppw_created_disulfur>
+1
+
+> <s_ppw_het_states>
+eJztU7tSwzAQ/BWNW5ygxwnbSUdFy1AyLjwhFcGmMAWTyb+jO1ms5IaSxikyq9XlNnunvVamOqjX8HHG+lrpvlYMHwAbwBaw+4VOAxpAC+gACRBqDmoOag5qDmoENYIaQY2gRlAjqBHUCGoENYKah5qHmoeah5oXNcbLLOMYDSYah2lzglsZDDrOuCAoq2ilogPRSQUI3kVcQ0HkFUYq0JRh3FFJeBBOCAJB66bilndXEDw9ixWXFULwCosKn/0Psc+vIFWIfZfJRvtQIZ2amoLATEnMebMmCD3ELcFtJPKfRPsYEIlbwrIpmoNbatY9mrR9i5eW7AfG7snacHut+CpEVIhwy2e7nE17q9UulVYv8zCf1ed5HC7zd6xQ76fhcv8xXY7qafc4jW/qNH2N80Hpo3oO35U81y37RfbNlv0t+/+Yfb3XJkt+PKbc84lTv7CrzDP7R+bvTNX3tx/p/qoR
+
+> <b_ppw_ran_protassign>
+1
+
+> <b_ppw_deleted_far_waters>
+1
+
+> <r_i_Potential_Energy-S-OPLS>
+-1423.64187896077
+
+> <r_i_RMS_Derivative-S-OPLS>
+0.0952905136630719
+
+> <r_i_Max_Derivative-S-OPLS>
+1.99287079579523
+
+> <r_i_Stretch_Energy-S-OPLS>
+220.318732340857
+
+> <r_i_Bend_Energy-S-OPLS>
+889.51562611591
+
+> <r_i_LJ-14_Energy-S-OPLS>
+2111.75719347049
+
+> <r_i_El-14_Energy-S-OPLS>
+628.245634082873
+
+> <r_i_Van_der_Waals_Energy-S-OPLS>
+-4024.03181027578
+
+> <r_i_Electrostatic_Energy-S-OPLS>
+-2027.65185207435
+
+> <r_i_Dihedral_Energy-S-OPLS>
+722.269296936611
+
+> <r_i_target_temperature>
+298
+
+> <b_ppw_ran_impref>
+1
+
+> <s_m_subgroup_title>
+6CM4 - minimized_split_by_structure
+
+> <s_m_subgroupid>
+6CM4 - minimized_split_by_structure
+
+> <b_m_subgroup_collapsed>
+0
+
+$$$$
